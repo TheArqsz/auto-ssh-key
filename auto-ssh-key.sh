@@ -201,11 +201,13 @@ if [[ $probe == *"Host key verification failed"* ]]; then
    exit 1
 fi
 
+login_opts=(-F /dev/null -o IdentitiesOnly=yes -o IdentityAgent=none -o PreferredAuthentications=publickey)
+
 # Check if script can connect to ssh server with password
 if [ ! -z "$password" ]; then
    SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
-   ssh -i $existing_key -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
+   ssh "${login_opts[@]}" -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 else
    echo "ERROR"
    exit 1
@@ -235,7 +237,7 @@ fi
 
 # Copy public key to remote server
 if [ ! -z "$password" ]; then
-   SSHPASS="$password" sshpass -e ssh-copy-id -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
+   SSHPASS="$password" sshpass -e ssh-copy-id -f -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
    ssh-copy-id -f -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 else
@@ -257,7 +259,7 @@ else
 fi
 
 # Check if SSH keys are properly set
-ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i $key_name $username@$ip -p $ssh_port exit 2>>$error_log_file
+ssh "${login_opts[@]}" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i $key_name $username@$ip -p $ssh_port exit 2>>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot connect to SSH server"
    echo "Check logs in $error_log_file"
