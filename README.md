@@ -5,34 +5,32 @@
 ```
 
 # auto-ssh-key
-Automatically create ssh keys and upload them to remote server via password-based ssh connection or using your old SSH key.
+
+Creates an SSH key and installs it on a remote server. It logs in with your password or with a key you already have.
 
 ## Usage
 
 ```bash
-./auto-ssh-key.sh -u USER -p -i IP...
+./auto-ssh-key.sh -u USER -i IP -p
+./auto-ssh-key.sh -u USER -i IP --key ~/.ssh/old_key
 ```
-or
-```bash
-./auto-ssh-key.sh -u USER --key myprivatekey_id_rsa -i IP...
-```
-### Mandatory arguments:
-| Argument | Definition |
-| :-------------: | :-------------: |
-| `-u`, `--user` | Specifies username |
-| `-i`, `--ip` | Specifies IP or domain |
-| `-p`, `--password` | Prompt for ssh password |
-OR
-| `--key` | Specifies existing SSH key |
 
-### Optional arguments:
+You need bash and the OpenSSH client. `-p` also needs `sshpass`.
 
-| Argument | Definition | Default value |
-| :-------------: | :-------------: | :-------------: |
-| `-s`, `--port` | Specifies ssh port | 22 |
-| `-f`, `--file` | Specifies generated ssh key filename | `current-timestamp_id_rsa` |
-| `-h`, `--help` | Displays help | - |
-| `-l`, `--logs` | Specifies error log file | `auto-ssh-key.sh.log` |
-| `-t`, `--type` | Specifies type of a SSH key | rsa |
-| `-b`, `--bytes` | Specifies the number of bits in the key to create | 4096 |
-| `--no-prune` | Do not remove generated keys if error occured. Do not remove public key if script finished properly | - |
+## Options
+
+| Option | What it does | Default |
+| --- | --- | --- |
+| `-u`, `--user` | Username on the server | required |
+| `-i`, `--ip` | IP or domain | required |
+| `-p`, `--password` | Ask for the SSH password | this or `--key` |
+| `--key` | Log in with an existing key | this or `-p` |
+| `-s`, `--port` | SSH port | 22 |
+| `-f`, `--file` | Name of the new key file | `<timestamp>_id_<type>` |
+| `-t`, `--type` | Key type | `ecdsa` |
+| `-b`, `--bytes` | Key size in bits | 384 for ecdsa, otherwise the `ssh-keygen` default |
+| `-l`, `--logs` | Append errors to this file and keep it | `auto-ssh-key.sh.log`, removed on success |
+| `--no-passphrase` | Create the key without a passphrase | `ssh-keygen` asks for one |
+| `--accept-new-host-key` | Trust an unknown server without asking | asks |
+| `--no-prune` | Keep the new key files if copying fails, and the `.pub` file if it succeeds | off |
+| `-h`, `--help` | Show help | |
