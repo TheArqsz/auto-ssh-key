@@ -193,6 +193,11 @@ if [ -z "$password" ]; then
    fi
 fi
 
+if [ ${#keygen_pass[@]} -eq 0 ] && ! { : </dev/tty; } 2>/dev/null && { [ -z "${SSH_ASKPASS:-}" ] || [ -z "${DISPLAY:-}" ]; }; then
+   echo "No terminal to enter a key passphrase - run in a terminal or add --no-passphrase"
+   exit 1
+fi
+
 for file in "$key_name" "$key_name.pub"; do
    if [ -e "$file" ] || [ -L "$file" ]; then
       echo "File $file already exists - choose another name with -f"

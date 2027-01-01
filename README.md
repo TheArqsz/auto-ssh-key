@@ -31,7 +31,7 @@ or
 
 ### Notes
 - An unknown server host key is asked about before anything is sent. `--accept-new-host-key` accepts it without asking. A changed host key is always refused.
-- New keys are created with a passphrase prompt by default, and the final login check asks for it again. Use `--no-passphrase` for non-interactive runs.
+- New keys are created with a passphrase prompt by default, and the final login check asks for it again. Use `--no-passphrase` for non-interactive runs; without a terminal the script exits unless it is given.
 - The `--key` login check and the final login check ignore `~/.ssh/config` and the ssh agent (`-F /dev/null`, `IdentityAgent=none`). The `-p` login check does not.
 
 ### Optional arguments:
