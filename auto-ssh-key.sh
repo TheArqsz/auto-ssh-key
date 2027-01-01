@@ -6,7 +6,7 @@
 # Print usage of this script
 help()
 {
-   echo "Usage: ./$(basename "$0") -u USER -p -i IP..."
+   echo "Usage: ./$(basename "$0") -u USER -p -i IP"
    echo "Generate SSH keys and copy them to remote"
    echo
    echo "Mandatory arguments:"

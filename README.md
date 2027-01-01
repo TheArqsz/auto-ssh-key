@@ -10,20 +10,29 @@ Automatically create ssh keys and upload them to remote server via password-base
 ## Usage
 
 ```bash
-./auto-ssh-key.sh -u USER -p -i IP...
+./auto-ssh-key.sh -u USER -p -i IP
 ```
 or
 ```bash
-./auto-ssh-key.sh -u USER --key myprivatekey_id_rsa -i IP...
+./auto-ssh-key.sh -u USER --key myprivatekey_id_rsa -i IP
 ```
 ### Mandatory arguments:
 | Argument | Definition |
 | :-------------: | :-------------: |
 | `-u`, `--user` | Specifies username |
 | `-i`, `--ip` | Specifies IP or domain |
-| `-p`, `--password` | Prompt for ssh password |
-OR
-| `--key` | Specifies existing SSH key |
+| `-p`, `--password` | Prompt for ssh password (or use `--key`) |
+| `--key` | Specifies existing SSH key (or use `-p`) |
+
+### Requirements
+- bash
+- OpenSSH client (`ssh`, `ssh-keygen`, `ssh-copy-id`)
+- `sshpass`, only for `-p`
+
+### Notes
+- An unknown server host key is asked about before anything is sent. `--accept-new-host-key` accepts it without asking. A changed host key is always refused.
+- New keys are created with a passphrase prompt by default, and the final login check asks for it again. Use `--no-passphrase` for non-interactive runs.
+- The `--key` login check and the final login check ignore `~/.ssh/config` and the ssh agent (`-F /dev/null`, `IdentityAgent=none`). The `-p` login check does not.
 
 ### Optional arguments:
 
