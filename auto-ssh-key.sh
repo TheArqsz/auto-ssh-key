@@ -33,6 +33,7 @@ help()
    echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 384 for ecdsa, ssh-keygen default for other types)"
    echo "   --no-prune        Do not remove generated keys if error occured. Do not remove public key if script finished properly"
    echo "   --accept-new-host-key  Trust an unknown server host key without asking (changed keys are still refused)"
+   echo "   --no-passphrase   Create the key without a passphrase (default: ssh-keygen prompts for one)"
    echo
 }
 
@@ -54,6 +55,7 @@ echo `date` > $error_log_file
 error_log_file=$(realpath $error_log_file)
 prune=1
 accept_new_host_key=0
+keygen_pass=()
 ssh_port=22
 ssh_key_type=ecdsa
 current_timestamp=$(date +"%s")
@@ -152,6 +154,10 @@ while (($#)); do
          accept_new_host_key=1
          shift 0
          ;;
+   	--no-passphrase)
+         keygen_pass=(-N '')
+         shift 0
+         ;;
       *)
          echo "Option '$1' is not recognized"
          echo
@@ -225,9 +231,10 @@ fi
 
 # Generate SSH keys
 keys_created=0
-ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} -N '' -f "$key_name" -C ${username}-secret_token 2>$error_log_file
+ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} "${keygen_pass[@]}" -f "$key_name" -C ${username}-secret_token 2>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot generate SSH keys named $key_name"
+   echo "Passphrase entry was interrupted or failed, or ssh-keygen reported an error"
    echo "Check logs in $error_log_file"
    exit 1
 else

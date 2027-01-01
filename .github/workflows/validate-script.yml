@@ -28,9 +28,9 @@ jobs:
         run: chmod +x ./auto-ssh-key.sh
       
       - name: Run script - password-based
-        run: echo password | ./auto-ssh-key.sh -u test_user -p -i localhost -s 12222 -f test_id_rsa --accept-new-host-key
+        run: echo password | ./auto-ssh-key.sh -u test_user -p -i localhost -s 12222 -f test_id_rsa --accept-new-host-key --no-passphrase
         
       - name: Run script - key-based
-        run: ./auto-ssh-key.sh -u test_user --key test_id_rsa -i localhost -s 12222 --accept-new-host-key
+        run: ./auto-ssh-key.sh -u test_user --key test_id_rsa -i localhost -s 12222 --accept-new-host-key --no-passphrase
         
       

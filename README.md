@@ -36,4 +36,5 @@ OR
 | `-t`, `--type` | Specifies type of a SSH key | ecdsa |
 | `-b`, `--bytes` | Specifies the number of bits in the key to create | 384 for ecdsa, ssh-keygen default for other types |
 | `--no-prune` | Do not remove generated keys if error occured. Do not remove public key if script finished properly | - |
+| `--no-passphrase` | Create the key without a passphrase (default: ssh-keygen prompts for one) | - |
 | `--accept-new-host-key` | Trust an unknown server host key without asking (a changed key is still refused) | - |
