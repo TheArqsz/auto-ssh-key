@@ -116,7 +116,8 @@ while (($#)); do
          ;;
    	-p|--password)
          echo "WARNING You will be asked for a password - no ouput will be shown."
-         read -s -p "Enter password: " password
+         IFS= read -r -s -p "Enter password: " password
+         echo
          shift 0
          ;;
    	-s|--port)
@@ -186,7 +187,7 @@ banner
 
 # Check if script can connect to ssh server with password
 if [ ! -z "$password" ]; then
-   sshpass -p $password ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
+   SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
    ssh -i $existing_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 else
@@ -218,7 +219,7 @@ fi
 
 # Copy public key to remote server
 if [ ! -z "$password" ]; then
-   sshpass -p $password ssh-copy-id -o StrictHostKeyChecking=no -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
+   SSHPASS="$password" sshpass -e ssh-copy-id -o StrictHostKeyChecking=no -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
    ssh-copy-id -f -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=no -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 else
