@@ -3,14 +3,6 @@
 #
 # Copyright 2021 TheArqsz
 
-# sshpass is needed for smooth passing password to ssh commands
-if ! command -v sshpass &> /dev/null
-then
-   echo "sshpass could not be found"
-   echo "Use: sudo apt install sshpass"
-   exit 1
-fi
-
 # Print usage of this script
 help()
 {
@@ -116,6 +108,11 @@ while (($#)); do
          shift
          ;;
    	-p|--password)
+         if ! command -v sshpass &> /dev/null; then
+            echo "sshpass could not be found"
+            echo "Use: sudo apt install sshpass"
+            exit 1
+         fi
          echo "WARNING You will be asked for a password - no ouput will be shown."
          IFS= read -r -s -p "Enter password: " password
          echo
