@@ -85,8 +85,22 @@ function ctrl_c() {
 }
 trap ctrl_c INT
 
+remove_generated_keys() {
+	if [ "$prune" = "1" ] && [ "$keys_created" = "1" ]; then
+		echo "Removing generated keys"
+		rm -f -- "$key_name" "$key_name.pub"
+	fi
+}
+
 # Loop that sets arguments for the script
-while [ -n "$1" ]; do 
+while (($#)); do
+	case "$1" in
+	   -u|--user|-i|--ip|-s|--port|--key|-f|--file|-l|--logs|-t|--type|-b|--bytes)
+	      if (($# < 2)) || [ -z "$2" ]; then
+	         echo "Option '$1' requires a non-empty value"
+	         exit 1
+	      fi;;
+	esac
 	case "$1" in
 	   -h|--help) 
          banner
@@ -160,6 +174,13 @@ if [ -z "$password" ]; then
    fi
 fi
 
+for file in "$key_name" "$key_name.pub"; do
+   if [ -e "$file" ] || [ -L "$file" ]; then
+      echo "File $file already exists - choose another name with -f"
+      exit 1
+   fi
+done
+
 # Show banner before the main part of script 
 banner
 
@@ -183,16 +204,14 @@ else
 fi
 
 # Generate SSH keys
-ssh-keygen -q -t $ssh_key_type -b $ssh_key_bytes -N '' -f $key_name -C ${username}-secret_token 2>$error_log_file
+keys_created=0
+ssh-keygen -q -t $ssh_key_type -b $ssh_key_bytes -N '' -f "$key_name" -C ${username}-secret_token 2>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot generate SSH keys named $key_name"
    echo "Check logs in $error_log_file"
-   if [ $prune = "1" ]; then
-      echo "Removing all generated keys"
-      rm ${key_name}*
-   fi
    exit 1
 else
+   keys_created=1
    echo "Generated SSH keys - $key_name and ${key_name}.pub"
    echo
 fi
@@ -209,16 +228,13 @@ fi
 if [ $? != "0" ]; then
    echo "Cannot copy public key ${key_name}.pub"
    echo "Check logs in $error_log_file"
-   if [ $prune = "1" ]; then
-      echo "Removing all generated keys"
-      rm ${key_name}*
-   fi
+   remove_generated_keys
    exit 1
 else
    echo "Public key ${key_name}.pub copied successfuly to remote server"
    if [ $prune = "1" ]; then
       echo "Removing public key from local file system"
-      rm ${key_name}.pub
+      rm -f -- "$key_name.pub"
    fi
    echo
 fi
@@ -228,10 +244,7 @@ ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 -i $key_name $username@$ip -
 if [ $? != "0" ]; then
    echo "Cannot connect to SSH server"
    echo "Check logs in $error_log_file"
-   if [ $prune = "1" ]; then
-      echo "Removing all generated keys"
-      rm ${key_name}*
-   fi
+   echo "Private key $key_name was kept - its public key is still in the remote authorized_keys"
    exit 1
 else
    echo "SSH keys are working properly"
