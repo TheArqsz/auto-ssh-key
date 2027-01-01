@@ -5,45 +5,32 @@
 ```
 
 # auto-ssh-key
-Automatically create ssh keys and upload them to remote server via password-based ssh connection or using your old SSH key.
+
+Creates an SSH key and installs it on a remote server. It logs in with your password or with a key you already have.
 
 ## Usage
 
 ```bash
-./auto-ssh-key.sh -u USER -p -i IP
+./auto-ssh-key.sh -u USER -i IP -p
+./auto-ssh-key.sh -u USER -i IP --key ~/.ssh/old_key
 ```
-or
-```bash
-./auto-ssh-key.sh -u USER --key myprivatekey_id_rsa -i IP
-```
-### Mandatory arguments:
-| Argument | Definition |
-| :-------------: | :-------------: |
-| `-u`, `--user` | Specifies username |
-| `-i`, `--ip` | Specifies IP or domain |
-| `-p`, `--password` | Prompt for ssh password (or use `--key`) |
-| `--key` | Specifies existing SSH key (or use `-p`) |
 
-### Requirements
-- bash
-- OpenSSH client (`ssh`, `ssh-keygen`, `ssh-copy-id`)
-- `sshpass`, only for `-p`
+You need bash and the OpenSSH client. `-p` also needs `sshpass`.
 
-### Notes
-- An unknown server host key is asked about before anything is sent. `--accept-new-host-key` accepts it without asking. A changed host key is always refused.
-- New keys are created with a passphrase prompt by default, and the final login check asks for it again. Use `--no-passphrase` for non-interactive runs; without a terminal the script exits unless it is given.
-- The `--key` login check and the final login check ignore `~/.ssh/config` and the ssh agent (`-F /dev/null`, `IdentityAgent=none`). The `-p` login check does not.
+## Options
 
-### Optional arguments:
-
-| Argument | Definition | Default value |
-| :-------------: | :-------------: | :-------------: |
-| `-s`, `--port` | Specifies ssh port | 22 |
-| `-f`, `--file` | Specifies generated ssh key filename | `current-timestamp_id_TYPE` |
-| `-h`, `--help` | Displays help | - |
-| `-l`, `--logs` | Specifies error log file, appended to and kept (default is removed on success) | `auto-ssh-key.sh.log` |
-| `-t`, `--type` | Specifies type of a SSH key | ecdsa |
-| `-b`, `--bytes` | Specifies the number of bits in the key to create | 384 for ecdsa, ssh-keygen default for other types |
-| `--no-prune` | Do not remove generated keys if error occured. Do not remove public key if script finished properly | - |
-| `--no-passphrase` | Create the key without a passphrase (default: ssh-keygen prompts for one) | - |
-| `--accept-new-host-key` | Trust an unknown server host key without asking (a changed key is still refused) | - |
+| Option | What it does | Default |
+| --- | --- | --- |
+| `-u`, `--user` | Username on the server | required |
+| `-i`, `--ip` | IP or domain | required |
+| `-p`, `--password` | Ask for the SSH password | this or `--key` |
+| `--key` | Log in with an existing key | this or `-p` |
+| `-s`, `--port` | SSH port | 22 |
+| `-f`, `--file` | Name of the new key file | `<timestamp>_id_<type>` |
+| `-t`, `--type` | Key type | `ecdsa` |
+| `-b`, `--bytes` | Key size in bits | 384 for ecdsa, otherwise the `ssh-keygen` default |
+| `-l`, `--logs` | Append errors to this file and keep it | `auto-ssh-key.sh.log`, removed on success |
+| `--no-passphrase` | Create the key without a passphrase | `ssh-keygen` asks for one |
+| `--accept-new-host-key` | Trust an unknown server without asking | asks |
+| `--no-prune` | Keep the new key files if copying fails, and the `.pub` file if it succeeds | off |
+| `-h`, `--help` | Show help | |
