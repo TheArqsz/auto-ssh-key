@@ -62,11 +62,11 @@ failure() {
 trap 'failure ${LINENO} "$BASH_COMMAND"' ERR
 
 cleanup() {
-	if [ "$?" = "0" ]; then
+	if [ "$?" = "0" ] && [ -n "$error_log_file" ] && [ -z "$log_file" ]; then
 		echo "Script finished - cleaning logs"
 		read -p "Press CTRL-C to interrupt cleaning or wait 5 sec to continue" -t 5
       echo
-		if [ -z "$log_file" ]; then rm $error_log_file 2>/dev/null; fi
+		rm $error_log_file 2>/dev/null
 	fi
 }
 trap cleanup EXIT
