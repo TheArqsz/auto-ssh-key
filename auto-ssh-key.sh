@@ -26,11 +26,11 @@ help()
    echo
    echo "Optional arguments:"
    echo "   -s, --port        Specifies ssh port (default: 22)"
-   echo "   -f, --file        Specifies generated ssh key filename (default: current-timestamp_id_rsa)"
+   echo "   -f, --file        Specifies generated ssh key filename (default: current-timestamp_id_TYPE)"
    echo "   -h, --help        Displays this help"
    echo "   -l, --logs        Specifies error log file (default: `basename "$0"`.log)"
-   echo "   -t, --type        Specifies type of a SSH key (default: rsa)"
-   echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 4096)"
+   echo "   -t, --type        Specifies type of a SSH key (default: ecdsa)"
+   echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 384 for ecdsa, ssh-keygen default for other types)"
    echo "   --no-prune        Do not remove generated keys if error occured. Do not remove public key if script finished properly"
    echo "   --accept-new-host-key  Trust an unknown server host key without asking (changed keys are still refused)"
    echo
@@ -55,10 +55,8 @@ error_log_file=$(realpath $error_log_file)
 prune=1
 accept_new_host_key=0
 ssh_port=22
-ssh_key_type=rsa
-ssh_key_bytes=4096
+ssh_key_type=ecdsa
 current_timestamp=$(date +"%s")
-key_name=${current_timestamp}_id_rsa
 
 # Traps
 failure() {
@@ -154,7 +152,7 @@ while (($#)); do
          accept_new_host_key=1
          shift 0
          ;;
-      *) 
+      *)
          echo "Option '$1' is not recognized"
          echo
          help
@@ -163,6 +161,9 @@ while (($#)); do
       esac
       shift
 done
+
+if [ -z "$ssh_key_bytes" ] && [ "$ssh_key_type" = ecdsa ]; then ssh_key_bytes=384; fi
+key_name=${key_name:-${current_timestamp}_id_${ssh_key_type}}
 
 # Check mandatory arguments
 if [ -z "$username" ]; then
@@ -224,7 +225,7 @@ fi
 
 # Generate SSH keys
 keys_created=0
-ssh-keygen -q -t $ssh_key_type -b $ssh_key_bytes -N '' -f "$key_name" -C ${username}-secret_token 2>$error_log_file
+ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} -N '' -f "$key_name" -C ${username}-secret_token 2>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot generate SSH keys named $key_name"
    echo "Check logs in $error_log_file"
