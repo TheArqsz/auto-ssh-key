@@ -42,6 +42,12 @@ EOF
 }
 
 # Set global variables
+username=
+ip=
+password=
+existing_key=
+key_name=
+ssh_key_bytes=
 error_log_file=
 log_file=
 prune=1
