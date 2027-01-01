@@ -28,7 +28,7 @@ help()
    echo "   -s, --port        Specifies ssh port (default: 22)"
    echo "   -f, --file        Specifies generated ssh key filename (default: current-timestamp_id_TYPE)"
    echo "   -h, --help        Displays this help"
-   echo "   -l, --logs        Specifies error log file (default: `basename "$0"`.log)"
+   echo "   -l, --logs        Specifies error log file, appended to and kept (default: `basename "$0"`.log, removed on success)"
    echo "   -t, --type        Specifies type of a SSH key (default: ecdsa)"
    echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 384 for ecdsa, ssh-keygen default for other types)"
    echo "   --no-prune        Do not remove generated keys if error occured. Do not remove public key if script finished properly"
@@ -49,10 +49,9 @@ cat << EOF
 EOF
 }
 
-# Set global variables and empty error log file
-error_log_file=`basename "$0"`.log
-echo `date` > $error_log_file
-error_log_file=$(realpath $error_log_file)
+# Set global variables
+error_log_file=
+log_file=
 prune=1
 accept_new_host_key=0
 keygen_pass=()
@@ -64,7 +63,7 @@ current_timestamp=$(date +"%s")
 failure() {
 	local lineno=$1
 	local msg=$2
-	if [ "$1" != "0" ]; then
+	if [ "$1" != "0" ] && [ -n "$error_log_file" ]; then
 		echo "	> [`date`] Failed at line $lineno: '$msg'" >> $error_log_file
 	fi
 }
@@ -75,7 +74,7 @@ cleanup() {
 		echo "Script finished - cleaning logs"
 		read -p "Press CTRL-C to interrupt cleaning or wait 5 sec to continue" -t 5
       echo
-		rm $error_log_file 2>/dev/null
+		if [ -z "$log_file" ]; then rm $error_log_file 2>/dev/null; fi
 	fi
 }
 trap cleanup EXIT
@@ -168,6 +167,9 @@ while (($#)); do
       shift
 done
 
+error_log_file=$(realpath -m -- "${log_file:-$(basename "$0").log}")
+echo `date` >> $error_log_file || exit 1
+
 if [ -z "$ssh_key_bytes" ] && [ "$ssh_key_type" = ecdsa ]; then ssh_key_bytes=384; fi
 key_name=${key_name:-${current_timestamp}_id_${ssh_key_type}}
 
@@ -231,7 +233,7 @@ fi
 
 # Generate SSH keys
 keys_created=0
-ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} "${keygen_pass[@]}" -f "$key_name" -C ${username}-secret_token 2>$error_log_file
+ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} "${keygen_pass[@]}" -f "$key_name" -C ${username}-secret_token 2>>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot generate SSH keys named $key_name"
    echo "Passphrase entry was interrupted or failed, or ssh-keygen reported an error"

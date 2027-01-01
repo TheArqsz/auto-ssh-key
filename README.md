@@ -32,7 +32,7 @@ OR
 | `-s`, `--port` | Specifies ssh port | 22 |
 | `-f`, `--file` | Specifies generated ssh key filename | `current-timestamp_id_TYPE` |
 | `-h`, `--help` | Displays help | - |
-| `-l`, `--logs` | Specifies error log file | `auto-ssh-key.sh.log` |
+| `-l`, `--logs` | Specifies error log file, appended to and kept (default is removed on success) | `auto-ssh-key.sh.log` |
 | `-t`, `--type` | Specifies type of a SSH key | ecdsa |
 | `-b`, `--bytes` | Specifies the number of bits in the key to create | 384 for ecdsa, ssh-keygen default for other types |
 | `--no-prune` | Do not remove generated keys if error occured. Do not remove public key if script finished properly | - |
