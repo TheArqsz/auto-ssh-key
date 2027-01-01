@@ -6,7 +6,7 @@
 # Print usage of this script
 help()
 {
-   echo "Usage: ./`basename "$0"` -u USER -p -i IP..."
+   echo "Usage: ./$(basename "$0") -u USER -p -i IP..."
    echo "Generate SSH keys and copy them to remote"
    echo
    echo "Mandatory arguments:"
@@ -20,7 +20,7 @@ help()
    echo "   -s, --port        Specifies ssh port (default: 22)"
    echo "   -f, --file        Specifies generated ssh key filename (default: current-timestamp_id_TYPE)"
    echo "   -h, --help        Displays this help"
-   echo "   -l, --logs        Specifies error log file, appended to and kept (default: `basename "$0"`.log, removed on success)"
+   echo "   -l, --logs        Specifies error log file, appended to and kept (default: $(basename "$0").log, removed on success)"
    echo "   -t, --type        Specifies type of a SSH key (default: ecdsa)"
    echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 384 for ecdsa, ssh-keygen default for other types)"
    echo "   --no-prune        Do not remove generated keys if error occured. Do not remove public key if script finished properly"
@@ -56,7 +56,7 @@ failure() {
 	local lineno=$1
 	local msg=$2
 	if [ "$1" != "0" ] && [ -n "$error_log_file" ]; then
-		echo "	> [`date`] Failed at line $lineno: '$msg'" >> $error_log_file
+		echo "	> [$(date)] Failed at line $lineno: '$msg'" >> "$error_log_file"
 	fi
 }
 trap 'failure ${LINENO} "$BASH_COMMAND"' ERR
@@ -64,9 +64,9 @@ trap 'failure ${LINENO} "$BASH_COMMAND"' ERR
 cleanup() {
 	if [ "$?" = "0" ] && [ -n "$error_log_file" ] && [ -z "$log_file" ]; then
 		echo "Script finished - cleaning logs"
-		read -p "Press CTRL-C to interrupt cleaning or wait 5 sec to continue" -t 5
+		read -r -p "Press CTRL-C to interrupt cleaning or wait 5 sec to continue" -t 5
       echo
-		rm $error_log_file 2>/dev/null
+		rm "$error_log_file" 2>/dev/null
 	fi
 }
 trap cleanup EXIT
@@ -165,7 +165,7 @@ while (($#)); do
 done
 
 error_log_file=$(realpath -m -- "${log_file:-$(basename "$0").log}")
-echo `date` >> $error_log_file || exit 1
+date >> "$error_log_file" || exit 1
 
 if [ -z "$ssh_key_bytes" ] && [ "$ssh_key_type" = ecdsa ]; then ssh_key_bytes=384; fi
 key_name=${key_name:-${current_timestamp}_id_${ssh_key_type}}
@@ -199,9 +199,9 @@ banner
 
 # Verify the server host key before any password or key is sent
 if [ "$accept_new_host_key" = "1" ]; then host_key_policy=accept-new; else host_key_policy=ask; fi
-probe=$(ssh -o StrictHostKeyChecking=$host_key_policy -o PreferredAuthentications=none -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>&1) || true
+probe=$(ssh -o "StrictHostKeyChecking=$host_key_policy" -o PreferredAuthentications=none -o ConnectTimeout=5 "$username@$ip" -p "$ssh_port" exit 2>&1) || true
 if [[ $probe == *"Host key verification failed"* ]]; then
-   printf '%s\n' "$probe" >> $error_log_file
+   printf '%s\n' "$probe" >> "$error_log_file"
    echo "Host key of $ip is not trusted or has changed - nothing was sent to the server"
    echo "Check logs in $error_log_file"
    exit 1
@@ -210,15 +210,16 @@ fi
 login_opts=(-F /dev/null -o IdentitiesOnly=yes -o IdentityAgent=none -o PreferredAuthentications=publickey)
 
 # Check if script can connect to ssh server with password
-if [ ! -z "$password" ]; then
-   SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
-elif [ ! -z "$existing_key" ]; then
-   ssh "${login_opts[@]}" -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
+if [ -n "$password" ]; then
+   SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 "$username@$ip" -p "$ssh_port" exit 2>>"$error_log_file"
+elif [ -n "$existing_key" ]; then
+   ssh "${login_opts[@]}" -o "IdentityFile=\"$existing_key\"" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 "$username@$ip" -p "$ssh_port" exit 2>>"$error_log_file"
 else
    echo "ERROR"
    exit 1
 fi
-if [ $? != "0" ]; then
+rc=$?
+if [ "$rc" != "0" ]; then
    echo "Cannot confirm that SSH server is working"
    echo "Check your credentials, port or server status"
    echo "Check logs in $error_log_file"
@@ -230,8 +231,9 @@ fi
 
 # Generate SSH keys
 keys_created=0
-ssh-keygen -q -t $ssh_key_type ${ssh_key_bytes:+-b $ssh_key_bytes} "${keygen_pass[@]}" -f "$key_name" -C ${username}-secret_token 2>>$error_log_file
-if [ $? != "0" ]; then
+ssh-keygen -q -t "$ssh_key_type" ${ssh_key_bytes:+-b "$ssh_key_bytes"} "${keygen_pass[@]}" -f "$key_name" -C "${username}-secret_token" 2>>"$error_log_file"
+rc=$?
+if [ "$rc" != "0" ]; then
    echo "Cannot generate SSH keys named $key_name"
    echo "Passphrase entry was interrupted or failed, or ssh-keygen reported an error"
    echo "Check logs in $error_log_file"
@@ -243,15 +245,16 @@ else
 fi
 
 # Copy public key to remote server
-if [ ! -z "$password" ]; then
-   SSHPASS="$password" sshpass -e ssh-copy-id -f -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
-elif [ ! -z "$existing_key" ]; then
-   ssh-copy-id -f -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
+if [ -n "$password" ]; then
+   SSHPASS="$password" sshpass -e ssh-copy-id -f -o StrictHostKeyChecking=yes -p "$ssh_port" -i "${key_name}" "$username@$ip" 2>>"$error_log_file" 1>>"$error_log_file"
+elif [ -n "$existing_key" ]; then
+   ssh-copy-id -f -o "IdentityFile=\"$existing_key\"" -o StrictHostKeyChecking=yes -p "$ssh_port" -i "${key_name}" "$username@$ip" 2>>"$error_log_file" 1>>"$error_log_file"
 else
    echo "ERROR"
    exit 1
 fi
-if [ $? != "0" ]; then
+rc=$?
+if [ "$rc" != "0" ]; then
    echo "Cannot copy public key ${key_name}.pub"
    echo "Check logs in $error_log_file"
    remove_generated_keys
@@ -266,8 +269,9 @@ else
 fi
 
 # Check if SSH keys are properly set
-ssh "${login_opts[@]}" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i $key_name $username@$ip -p $ssh_port exit 2>>$error_log_file
-if [ $? != "0" ]; then
+ssh "${login_opts[@]}" -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i "$key_name" "$username@$ip" -p "$ssh_port" exit 2>>"$error_log_file"
+rc=$?
+if [ "$rc" != "0" ]; then
    echo "Cannot connect to SSH server"
    echo "Check logs in $error_log_file"
    echo "Private key $key_name was kept - its public key is still in the remote authorized_keys"
