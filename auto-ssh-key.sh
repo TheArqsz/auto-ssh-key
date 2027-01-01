@@ -32,6 +32,7 @@ help()
    echo "   -t, --type        Specifies type of a SSH key (default: rsa)"
    echo "   -b, --bytes       Specifies the number of bits in the key to create (default: 4096)"
    echo "   --no-prune        Do not remove generated keys if error occured. Do not remove public key if script finished properly"
+   echo "   --accept-new-host-key  Trust an unknown server host key without asking (changed keys are still refused)"
    echo
 }
 
@@ -52,6 +53,7 @@ error_log_file=`basename "$0"`.log
 echo `date` > $error_log_file
 error_log_file=$(realpath $error_log_file)
 prune=1
+accept_new_host_key=0
 ssh_port=22
 ssh_key_type=rsa
 ssh_key_bytes=4096
@@ -148,6 +150,10 @@ while (($#)); do
          prune=0
          shift 0
          ;;
+   	--accept-new-host-key)
+         accept_new_host_key=1
+         shift 0
+         ;;
       *) 
          echo "Option '$1' is not recognized"
          echo
@@ -185,11 +191,21 @@ done
 # Show banner before the main part of script 
 banner
 
+# Verify the server host key before any password or key is sent
+if [ "$accept_new_host_key" = "1" ]; then host_key_policy=accept-new; else host_key_policy=ask; fi
+probe=$(ssh -o StrictHostKeyChecking=$host_key_policy -o PreferredAuthentications=none -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>&1) || true
+if [[ $probe == *"Host key verification failed"* ]]; then
+   printf '%s\n' "$probe" >> $error_log_file
+   echo "Host key of $ip is not trusted or has changed - nothing was sent to the server"
+   echo "Check logs in $error_log_file"
+   exit 1
+fi
+
 # Check if script can connect to ssh server with password
 if [ ! -z "$password" ]; then
-   SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
+   SSHPASS="$password" sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
-   ssh -i $existing_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
+   ssh -i $existing_key -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $username@$ip -p $ssh_port exit 2>>$error_log_file
 else
    echo "ERROR"
    exit 1
@@ -219,9 +235,9 @@ fi
 
 # Copy public key to remote server
 if [ ! -z "$password" ]; then
-   SSHPASS="$password" sshpass -e ssh-copy-id -o StrictHostKeyChecking=no -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
+   SSHPASS="$password" sshpass -e ssh-copy-id -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 elif [ ! -z "$existing_key" ]; then
-   ssh-copy-id -f -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=no -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
+   ssh-copy-id -f -o "IdentityFile=$existing_key" -o StrictHostKeyChecking=yes -p $ssh_port -i ${key_name} $username@$ip 2>>$error_log_file 1>>$error_log_file
 else
    echo "ERROR"
    exit 1
@@ -241,7 +257,7 @@ else
 fi
 
 # Check if SSH keys are properly set
-ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 -i $key_name $username@$ip -p $ssh_port exit 2>>$error_log_file
+ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i $key_name $username@$ip -p $ssh_port exit 2>>$error_log_file
 if [ $? != "0" ]; then
    echo "Cannot connect to SSH server"
    echo "Check logs in $error_log_file"

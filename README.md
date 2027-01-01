@@ -36,3 +36,4 @@ OR
 | `-t`, `--type` | Specifies type of a SSH key | rsa |
 | `-b`, `--bytes` | Specifies the number of bits in the key to create | 4096 |
 | `--no-prune` | Do not remove generated keys if error occured. Do not remove public key if script finished properly | - |
+| `--accept-new-host-key` | Trust an unknown server host key without asking (a changed key is still refused) | - |
